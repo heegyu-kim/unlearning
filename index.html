@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Score for Unlearning</title>
+<meta name="description" content="Nine Squares in the Dark. Spaces made by ear, without being seen.">
+<style>
+  :root { --ink:#f2f0ea; --dim:#8b8984; --line:#2a2927; --bg:#0b0b0a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { background:var(--bg); color:var(--ink); }
+  body { font-family: Georgia, "Times New Roman", serif; line-height:1.5;
+         -webkit-font-smoothing:antialiased; min-height:100vh; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:12px;
+          letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+  a { color:inherit; }
+  header { padding:28px 22px 18px; max-width:1100px; margin:0 auto; }
+  h1 { font-weight:700; font-size:28px; letter-spacing:.02em; line-height:1.1; }
+  h1 + p { font-style:italic; color:var(--dim); margin-top:4px; }
+  main { max-width:1100px; margin:0 auto; padding:0 22px 60px; }
+
+  /* single view */
+  .one { max-width:960px; margin:0 auto; }
+  .frame { position:relative; width:100%; aspect-ratio:2/1; background:#000; border:1px solid var(--line); }
+  .frame video { width:100%; height:100%; display:block; }
+  .frame.tall { aspect-ratio:1/2; max-width:460px; margin:0 auto; }
+  .wait { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+          justify-content:center; text-align:center; padding:30px; gap:10px; }
+  .wait em { font-size:20px; }
+  .meta { margin-top:22px; border-top:1px solid var(--line); }
+  .row { display:flex; justify-content:space-between; gap:16px; padding:10px 0;
+         border-bottom:1px solid var(--line); }
+  .row span:last-child { text-align:right; }
+  .score { font-style:italic; }
+  .machine { margin-top:26px; }
+  .machine p { font-style:italic; font-size:18px; margin-top:8px; }
+  .note { margin-top:26px; color:var(--dim); font-style:italic; }
+  .back { display:inline-block; margin-top:30px; }
+
+  /* archive */
+  .intro { max-width:620px; color:#cfccc4; margin:6px 0 30px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:22px; }
+  .card { text-decoration:none; display:block; }
+  .card .thumb { aspect-ratio:2/1; background:#000 center/cover no-repeat; border:1px solid var(--line);
+                 display:flex; align-items:center; justify-content:center; }
+  .card:hover .thumb { border-color:#6d6b66; }
+  .card .cap { margin-top:8px; display:flex; justify-content:space-between; }
+  .card .s { font-style:italic; font-size:14px; color:#cfccc4; margin-top:2px; }
+  footer { max-width:1100px; margin:0 auto; padding:30px 22px 40px; border-top:1px solid var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <h1>SCORE FOR UNLEARNING</h1>
+  <p>Nine Squares in the Dark</p>
+</header>
+<main id="app"><p class="mono">Loading</p></main>
+<footer class="mono">GSD MDes Proseminar · Room 505 · December 2026</footer>
+
+<script>
+const pad = n => String(n).padStart(3, "0");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const app = document.getElementById("app");
+const no = new URLSearchParams(location.search).get("n");
+
+async function loadArchive() {
+  try {
+    const r = await fetch("archive.json?" + Date.now());
+    if (r.ok) return await r.json();
+  } catch (e) {}
+  return [];
+}
+
+async function exists(url) {
+  try { const r = await fetch(url, { method: "HEAD" }); return r.ok; } catch (e) { return false; }
+}
+
+async function single(n) {
+  n = pad(parseInt(n, 10) || 0);
+  const list = await loadArchive();
+  const rec = list.find(x => x.no === n);
+  // phone held upright: stacked movie (axonometric above, plan below). wide screen: side by side.
+  const narrow = window.matchMedia("(max-width: 700px) and (orientation: portrait)").matches;
+  let vid = `videos/walls_${n}.mp4`, poster = `videos/walls_${n}.jpg`, tall = false;
+  if (narrow && await exists(`videos/walls_${n}_v.mp4`)) {
+    vid = `videos/walls_${n}_v.mp4`; poster = `videos/walls_${n}_v.jpg`; tall = true;
+  }
+  const has = await exists(vid);
+  document.title = `No. ${n} · Score for Unlearning`;
+  app.innerHTML = `
+    <div class="one">
+      <p class="mono" style="margin-bottom:10px">No. ${n}</p>
+      <div class="frame${tall ? " tall" : ""}">
+        ${has
+          ? `<video src="${vid}" poster="${poster}" autoplay muted playsinline loop controls></video>`
+          : `<div class="wait"><em>Your walls are still moving.</em>
+               <span class="mono">The movie will be here soon. Please come back later.</span></div>`}
+      </div>
+      ${rec ? `
+      <div class="meta">
+        <div class="row mono"><span>Date</span><span>${esc(rec.date)}</span></div>
+        <div class="row mono"><span>Time in the dark</span><span>${esc(rec.minutes)} min</span></div>
+        <div class="row mono"><span>Sound</span><span>${esc(rec.sound)} · ${esc(rec.sound_cell)}</span></div>
+        <div class="row"><span class="mono">Score</span><span class="score">${esc(rec.score)}</span></div>
+        <div class="row mono"><span>Walls</span><span>${esc(rec.walls)} placed · about ${esc(rec.moved_m)} m moved</span></div>
+      </div>
+      <div class="machine"><span class="mono">The machine says</span><p>${esc(rec.ai)}</p></div>
+      <p class="note">And you said three words. They are written in pencil, only on your paper.</p>` : ``}
+      <a class="back mono" href="./">See all spaces</a>
+    </div>`;
+}
+
+async function archive() {
+  const list = (await loadArchive()).slice().sort((a, b) => a.no.localeCompare(b.no));
+  app.innerHTML = `
+    <p class="intro">Each visitor drew two cards and built a space in total darkness, only by listening.
+      Nobody saw what they made until the lights came on. These are the traces of their walls.</p>
+    ${list.length ? `<div class="grid">${list.map(r => `
+      <a class="card" href="?n=${r.no}">
+        <div class="thumb" style="background-image:url('videos/walls_${r.no}.jpg')"></div>
+        <div class="cap mono"><span>No. ${r.no}</span><span>${esc(r.sound_short || "")}</span></div>
+        <div class="s">${esc(r.score)}</div>
+      </a>`).join("")}</div>`
+      : `<p class="mono">The first spaces will appear here soon.</p>`}`;
+}
+
+no ? single(no) : archive();
+</script>
+</body>
+</html>
